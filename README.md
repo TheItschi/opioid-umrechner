@@ -4,7 +4,8 @@ Offline-fähige Web-App (PWA) zur Opioidrotation für medizinisches Fachpersonal
 
 **Die Software enthält keine Umrechnungsdaten.** Faktoren, Höchstdosen, Hinweise, Regeln und Quellen stammen aus einem separaten, signierten Datensatz. Mitgeliefert wird nur ein kleiner Demo-Datensatz (`data/demo.json`). Die App kennzeichnet ihn deutlich, er ist nicht für die Patientenversorgung gedacht.
 
-> Kein zugelassenes Medizinprodukt. Die Ergebnisse sind eine Orientierung für die Umstellung, anschließend nach Wirkung titrieren.
+> **Keine Gewährleistung. Benutzung ausdrücklich auf eigene Verantwortung.**
+> Kein zugelassenes Medizinprodukt. Die Ergebnisse sind eine Orientierung für die Umstellung, anschließend nach Wirkung titrieren. Siehe [Haftungsausschluss](#haftungsausschluss).
 
 ## Struktur
 
@@ -51,6 +52,17 @@ Signaturen in WebCrypto (Ed25519) unterstützen Safari ab 17, Chrome ab 137 und 
 4. Reduktion anwenden. Optionen, Voreinstellung und die Warnschwelle „hohe MME“ kommen aus dem Datensatz.
 5. Bedarfsdosis: 1/n der reduzierten Tagesdosis, im Zielopioid (falls `rapid`) und in den Alternativen aus `rules.bolusAlternatives`.
 
+## Haftungsausschluss
+
+Für diesen Rechner wird **keinerlei Gewährleistung** übernommen, weder für die Richtigkeit, Vollständigkeit oder Aktualität der Berechnungen noch für die Eignung für einen bestimmten Zweck. Die Benutzung erfolgt **ausdrücklich auf eigene Verantwortung**.
+
+- Der Rechner ist kein zugelassenes Medizinprodukt und ersetzt keine ärztliche Entscheidung.
+- Jedes Ergebnis muss vor der Anwendung von qualifiziertem medizinischem Fachpersonal geprüft werden. Danach ist nach klinischer Wirkung zu titrieren.
+- Äquivalenzdosen beruhen auf Tabellen mit großer Streuung. Die Kreuztoleranz zwischen Opioiden ist unvollständig.
+- Für die Inhalte eines Datensatzes ist dessen Herausgeber verantwortlich. Der mitgelieferte Demo-Datensatz ist nicht für die Patientenversorgung bestimmt.
+
+Eine Haftung ist ausgeschlossen, soweit das gesetzlich zulässig ist. Ergänzend gelten die Abschnitte 15 und 16 der Lizenz („Disclaimer of Warranty“, „Limitation of Liability“).
+
 ## Lizenz
 
 Die Software steht unter der **GNU Affero General Public License v3.0** (`AGPL-3.0-only`, siehe `LICENSE`). Wer die App verändert und anderen über ein Netzwerk bereitstellt, muss den geänderten Quellcode ebenfalls zugänglich machen (§ 13 AGPL). Die App verlinkt dazu in der Fußzeile auf dieses Repository.
@@ -60,4 +72,4 @@ Ausgenommen sind:
 - Kopfbild: Foto von Wolf Art auf Pexels (Pexels-Lizenz), bearbeitet
 - Datensätze: Sie unterliegen der Lizenz ihres Herausgebers und sind nicht Teil dieser Software. Ausgenommen ist der Demo-Datensatz `data/demo.json`.
 
-Technische Umsetzung © Icsezer Consulting 2026, Kontakt: info@icsezer.de
+© Icsezer Consulting 2026. Kuratierter Datensatz erhältlich unter info@icsezer.de
