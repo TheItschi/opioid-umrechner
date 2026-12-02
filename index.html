@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f3f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1f22" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Opioid">
+<title>Opioid-Umrechner (Testversion)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/ahn-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Opioid-Umrechner (Testversion)</h1>
+  <p class="lede">Für Fachpersonal. Die Werte sind eine Orientierung für die Umstellung, anschließend nach Wirkung titrieren.</p>
+  <div class="toplinks">
+    <button id="infoBtn" class="textbtn" type="button">Hinweise</button>
+    <button id="dataBtn" class="textbtn" type="button">Datensatz</button>
+  </div>
+  <button id="dsStatus" class="ds" type="button" aria-label="Datensatz anzeigen">Datensatz wird geladen …</button>
+</header>
+
+<main>
+  <form id="form" autocomplete="off" novalidate>
+    <ol class="flow">
+      <li class="step">
+        <h2 class="step-title">Von</h2>
+        <p class="step-hint">Aktuelle Tagesdosis</p>
+        <div class="dose-row">
+          <select id="cur1" aria-label="Aktuelles Opioid"></select>
+          <div class="dose-field">
+            <input id="dose1" inputmode="decimal" placeholder="0" aria-label="Dosis aktuelles Opioid">
+            <span class="unit" id="unit1"></span>
+          </div>
+        </div>
+        <div class="dose-row" id="row2" hidden>
+          <select id="cur2" aria-label="Zweites aktuelles Opioid"></select>
+          <div class="dose-field">
+            <input id="dose2" inputmode="decimal" placeholder="0" aria-label="Dosis zweites Opioid">
+            <span class="unit" id="unit2"></span>
+          </div>
+          <button type="button" id="rm2" class="textbtn small">Zweites Opioid entfernen</button>
+        </div>
+        <button type="button" id="add2" class="textbtn">Zweites Opioid hinzufügen</button>
+      </li>
+
+      <li class="step">
+        <h2 class="step-title">Auf</h2>
+        <p class="step-hint">Zielopioid</p>
+        <select id="target" aria-label="Zielopioid"></select>
+      </li>
+    </ol>
+
+    <div class="settings">
+      <fieldset class="seg" id="redGroup">
+        <legend>Dosisreduktion bei Wechsel</legend>
+      </fieldset>
+      <fieldset class="seg" id="bolGroup">
+        <legend>Bedarfsdosis als Anteil der Tagesdosis</legend>
+      </fieldset>
+    </div>
+  </form>
+
+  <section id="result" aria-live="polite"></section>
+
+  <details class="sources" id="srcBox">
+    <summary><h2>Quellen</h2> <span id="srcCount"></span></summary>
+    <ol id="sources"></ol>
+    <p class="credit">Bildnachweis: Foto von <a href="https://www.pexels.com/@wolfart/" target="_blank" rel="noopener">Wolf Art</a> auf <a href="https://www.pexels.com/photo/smiling-doctor-conversing-outdoors-with-elderly-patient-39811201/" target="_blank" rel="noopener">Pexels</a> (Pexels-Lizenz), zugeschnitten, gespiegelt, Ärmellogo entfernt.</p>
+  </details>
+
+  <footer class="imprint">
+    <p>Technische Umsetzung © Icsezer Consulting 2026, Lizenzierung nach Vereinbarung, Info unter <a href="mailto:info@icsezer.de">info@icsezer.de</a></p>
+    <p>Software: <a href="https://github.com/TheItschi/opioid-umrechner" target="_blank" rel="noopener">Quellcode</a> unter AGPL-3.0. Datensätze unterliegen der Lizenz ihres Herausgebers.</p>
+  </footer>
+</main>
+
+<dialog id="info" aria-labelledby="infoTitle">
+  <h2 id="infoTitle">Bevor Sie rechnen</h2>
+  <p>Dieser Rechner ist für medizinisches Fachpersonal. Er ersetzt keine ärztliche Entscheidung und ist kein zugelassenes Medizinprodukt.</p>
+  <p>Äquivalenzdosen beruhen auf Tabellen mit großer Streuung, die Kreuztoleranz zwischen Opioiden ist unvollständig. Angezeigt wird deshalb die volle Spanne aus minimalem und maximalem Faktor, anschließend nach Wirkung titrieren.</p>
+  <p>Die Software enthält selbst keine Umrechnungsdaten. Faktoren, Hinweise, Empfehlungen zur Dosisreduktion und Quellen stammen aus dem geladenen Datensatz; Herausgeber und Version stehen oben und bei jedem Ergebnis.</p>
+  <form method="dialog"><button class="primary">Verstanden</button></form>
+</dialog>
+
+<dialog id="dataDlg" aria-labelledby="dataTitle">
+  <h2 id="dataTitle">Datensatz</h2>
+  <div id="dsInfo"></div>
+  <p class="dlg-hint">Importiert werden nur signierte Datensätze eines vertrauenswürdigen Herausgebers. Der Datensatz wird nur auf diesem Gerät gespeichert.</p>
+  <p id="importErr" class="err" role="alert" hidden></p>
+  <div class="dlg-actions">
+    <label class="primary filebtn">Datensatz importieren<input type="file" id="importFile" accept=".json,application/json"></label>
+    <button type="button" id="resetDemo" class="textbtn" hidden>Importierten Datensatz entfernen</button>
+  </div>
+  <form method="dialog"><button class="textbtn">Schließen</button></form>
+</dialog>
+
+<script src="src/dataset.js"></script>
+<script src="src/calc.js"></script>
+<script src="src/keys.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

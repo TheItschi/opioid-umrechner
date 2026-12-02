@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "dataset": {
+    "id": "demo",
+    "name": "Demo-Datensatz",
+    "version": "demo-1",
+    "curator": "Opioid-Umrechner (Open Source)",
+    "demo": true,
+    "license": "Nur zum Ausprobieren der Software. Nicht für die Patientenversorgung."
+  },
+  "rules": {
+    "reductionOptions": [
+      0,
+      25,
+      30,
+      50
+    ],
+    "reductionDefault": 30,
+    "bolusDivisors": [
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "bolusDefault": 6,
+    "highMme": 120,
+    "highMmeReduction": 50,
+    "bolusAlternatives": [
+      "morphin_po",
+      "morphin_sc"
+    ],
+    "ruleSources": {
+      "reduction": [
+        "LONTS",
+        "KRH"
+      ],
+      "bolus": [
+        "KRH"
+      ],
+      "highMme": [
+        "LONTS"
+      ]
+    }
+  },
+  "sources": {
+    "LONTS": {
+      "label": "Deutsche Schmerzgesellschaft: LONTS 2020, Praxiswerkzeug Opioidrotation (Stand 16.11.2019)",
+      "url": "https://www.schmerzgesellschaft.de/fileadmin/2019/lonts/Praxiswerkzeug_-_Opioidrotation.pdf"
+    },
+    "KRH": {
+      "label": "KRH Klinikum Region Hannover: Äquivalenzdosistabelle Opioide, Version 8 (04/2024)",
+      "url": "https://www.krh.de/fileadmin/user_upload/apo/arzneimittelinformationen/aa-l-135_aequivalenzdosistabelle_opioide.pdf"
+    },
+    "LEGACY": {
+      "label": "Palliative Care Tools 1.2.2, N. Wommelsdorf (nach Bausewein 2005, Willenbrink 2011, Wirz 2011) – nicht neu verifiziert",
+      "url": "https://www.nilswommelsdorf.de/palliativecaretools/index.html"
+    }
+  },
+  "opioids": [
+    {
+      "id": "morphin_po",
+      "name": "Morphin p.o.",
+      "unit": "mg",
+      "factor": [
+        1,
+        1
+      ],
+      "rapid": true,
+      "verified": true,
+      "src": [
+        "LONTS"
+      ]
+    },
+    {
+      "id": "morphin_sc",
+      "name": "Morphin s.c.",
+      "unit": "mg",
+      "factor": [
+        2,
+        3
+      ],
+      "rapid": true,
+      "verified": true,
+      "src": [
+        "KRH",
+        "LEGACY"
+      ]
+    },
+    {
+      "id": "oxy_po",
+      "name": "Oxycodon p.o.",
+      "unit": "mg",
+      "factor": [
+        1.5,
+        2
+      ],
+      "rapid": true,
+      "verified": true,
+      "src": [
+        "LONTS",
+        "KRH"
+      ]
+    },
+    {
+      "id": "hm_po",
+      "name": "Hydromorphon p.o.",
+      "unit": "mg",
+      "factor": [
+        5,
+        7.5
+      ],
+      "rapid": true,
+      "verified": true,
+      "src": [
+        "LONTS",
+        "KRH"
+      ]
+    }
+  ],
+  "hintOnly": []
+}
