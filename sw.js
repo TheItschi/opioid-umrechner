@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Icsezer Consulting
 // Cache-first, offline-fähig. VERSION bei jeder Änderung an Daten/Code erhöhen.
-const VERSION = 'v0.6.0';
+const VERSION = 'v0.6.1';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'src/dataset.js', 'src/calc.js', 'src/keys.js', 'data/demo.json',
