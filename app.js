@@ -9,6 +9,8 @@ const TRUSTED_KEYS = globalThis.OPIOID_TRUSTED_KEYS || {};
 const $ = (id) => document.getElementById(id);
 const STORE = 'opioid-umrechner:v1';
 const STORE_DS = 'opioid-umrechner:dataset';   // signierte Datensatz-Datei (Text)
+const STORE_ABO = 'opioid-umrechner:abo';       // Abo-Zugang: { url, user, pass, lastCheck, lastOk, lastError }
+const ABO_INTERVAL = 12 * 3600 * 1000;           // automatische Prüfung höchstens alle 12 h
 
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const factorText = (f) => f[0] === f[1] ? fmt(f[0]) : `${fmt(f[0])}–${fmt(f[1])}`;
@@ -145,7 +147,7 @@ function renderStatus() {
       <dt>Version</dt><dd>${esc(m.version)}</dd>
       <dt>Herausgeber</dt><dd>${esc(m.curator)}</dd>
       ${m.validUntil ? `<dt>Gültig bis</dt><dd>${dateDe(m.validUntil)}${exp === 'expired' ? ' (abgelaufen)' : ''}</dd>` : ''}
-      <dt>Herkunft</dt><dd>${state === 'signed' ? 'importiert, Signatur geprüft' : 'mit der App ausgeliefert (Demo)'}</dd>
+      <dt>Herkunft</dt><dd>${state === 'signed' ? (getAbo() ? 'Abo-Zugang, Signatur geprüft' : 'importiert, Signatur geprüft') : 'mit der App ausgeliefert (Demo)'}</dd>
       ${m.license ? `<dt>Lizenz</dt><dd>${esc(m.license)}</dd>` : ''}
     </dl>`;
   $('resetDemo').hidden = state !== 'signed';
@@ -281,7 +283,114 @@ $('result').addEventListener('click', (e) => {
   li.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
 });
 
-loadDataset();
+
+// --- Abo-Zugang: Datensatz per HTTPS abrufen --------------------------------
+function getAbo() { try { return JSON.parse(localStorage.getItem(STORE_ABO) || 'null'); } catch { return null; } }
+function setAbo(a) { try { a ? localStorage.setItem(STORE_ABO, JSON.stringify(a)) : localStorage.removeItem(STORE_ABO); } catch { /* ignorieren */ } }
+
+/** Versionen wie 2026.12.1 numerisch vergleichen: <0, 0, >0 */
+function versionCmp(a, b) {
+  const pa = String(a).split(/[.\-]/), pb = String(b).split(/[.\-]/);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] ?? '0', y = pb[i] ?? '0';
+    const nx = Number(x), ny = Number(y);
+    const d = (Number.isFinite(nx) && Number.isFinite(ny)) ? nx - ny : x.localeCompare(y);
+    if (d) return d;
+  }
+  return 0;
+}
+
+function aboUrlOk(u) {
+  try {
+    const x = new URL(u);
+    return x.protocol === 'https:' || (x.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(x.hostname));
+  } catch { return false; }
+}
+
+const basicAuth = (user, pass) => 'Basic ' + btoa(String.fromCharCode(...new TextEncoder().encode(`${user}:${pass}`)));
+
+/**
+ * Datensatz vom Abo-Endpunkt holen, Signatur prüfen und übernehmen.
+ * @returns {Promise<{ok:boolean, changed?:boolean, msg:string}>}
+ */
+async function fetchAbo(abo) {
+  let res;
+  try {
+    res = await fetch(abo.url, { headers: { Authorization: basicAuth(abo.user, abo.pass) }, cache: 'no-cache', credentials: 'omit', mode: 'cors' });
+  } catch {
+    return { ok: false, msg: 'Server nicht erreichbar. Es wird mit dem zuletzt geladenen Datensatz gerechnet.' };
+  }
+  if (res.status === 401) return { ok: false, msg: 'Zugang abgelehnt: Benutzer oder Passwort falsch, oder das Abo ist abgelaufen.' };
+  if (res.status === 429) return { ok: false, msg: 'Zu viele Abrufe. Bitte später erneut versuchen.' };
+  if (!res.ok) return { ok: false, msg: `Abruf fehlgeschlagen (HTTP ${res.status}).` };
+  const text = await res.text();
+  if (text.length > 2_000_000) return { ok: false, msg: 'Antwort zu groß für einen Datensatz.' };
+  const v = await verifySigned(text, TRUSTED_KEYS);
+  if (!v.ok) return { ok: false, msg: v.error };
+
+  const cur = state === 'signed' ? model.meta : null;
+  const neu = v.dataset.dataset;
+  if (cur && cur.id === neu.id) {
+    const d = versionCmp(neu.version, cur.version);
+    if (d < 0) return { ok: false, msg: `Server liefert ältere Version ${neu.version} – aktuelle Version ${cur.version} bleibt aktiv.` };
+    if (d === 0) return { ok: true, changed: false, msg: `Datensatz ist aktuell (Version ${cur.version}).` };
+  }
+  try { localStorage.setItem(STORE_DS, text); } catch { /* nur für diese Sitzung */ }
+  use(normalize(v.dataset), 'signed');
+  return { ok: true, changed: true, msg: `Datensatz übernommen: Version ${neu.version}.` };
+}
+
+async function checkAbo(force = false) {
+  const abo = getAbo();
+  if (!abo) return;
+  if (!force && abo.lastCheck && Date.now() - abo.lastCheck < ABO_INTERVAL && state === 'signed') return;
+  const r = await fetchAbo(abo);
+  const now = Date.now();
+  setAbo({ ...abo, lastCheck: now, ...(r.ok ? { lastOk: now, lastError: null } : { lastError: r.msg }) });
+  renderAbo(r.msg);
+  if (r.changed) toast(r.msg);
+  else if (!r.ok && force) toast(r.msg);
+  return r;
+}
+
+function renderAbo(msg) {
+  const abo = getAbo();
+  $('aboForm').hidden = !!abo;
+  $('aboActive').hidden = !abo;
+  const when = (t) => t ? new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–';
+  if (!abo) { $('aboStatus').textContent = 'Mit einem Abo-Zugang lädt die App neue Datensätze automatisch. Adresse und Zugangsdaten erhalten Sie vom Herausgeber.'; return; }
+  const host = (() => { try { return new URL(abo.url).host; } catch { return abo.url; } })();
+  $('aboStatus').textContent = `Verbunden als ${abo.user} (${host}). Letzte erfolgreiche Prüfung: ${when(abo.lastOk)}.` +
+    (abo.lastError ? ` Letzter Fehler: ${abo.lastError}` : '') + (msg && msg !== abo.lastError ? ` ${msg}` : '');
+}
+
+let toastTimer = null;
+function toast(msg) {
+  let el = document.querySelector('.toast');
+  if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.append(el); }
+  el.textContent = msg;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.remove(), 5000);
+}
+
+$('aboForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const abo = { url: $('aboUrl').value.trim(), user: $('aboUser').value.trim(), pass: $('aboPass').value };
+  if (!aboUrlOk(abo.url)) { $('aboStatus').textContent = 'Die Adresse muss mit https:// beginnen.'; return; }
+  $('aboStatus').textContent = 'Verbinde …';
+  const r = await fetchAbo(abo);
+  if (!r.ok) { $('aboStatus').textContent = r.msg; return; }
+  const now = Date.now();
+  setAbo({ ...abo, lastCheck: now, lastOk: now, lastError: null });
+  $('aboPass').value = '';
+  renderAbo(r.msg);
+  toast(r.msg);
+});
+$('aboNow').addEventListener('click', () => { $('aboStatus').textContent = 'Prüfe …'; checkAbo(true); });
+$('aboRemove').addEventListener('click', () => { setAbo(null); renderAbo(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkAbo(); });
+
+loadDataset().then(() => { renderAbo(); checkAbo(); });
 
 try {
   if (!localStorage.getItem(STORE + ':ack')) { $('info').showModal(); localStorage.setItem(STORE + ':ack', '1'); }

@@ -40,7 +40,10 @@ Signiert werden die exakten UTF-8-Bytes von `payload`. Die App importiert nur Da
 In der Oberfläche:
 - Herausgeber und Version stehen oben und bei jedem Ergebnis.
 - Ein abgelaufener Datensatz (`validUntil`) löst eine deutliche Warnung aus.
-- Der Import erfolgt über „Datensatz“ → „Datensatz importieren“. Die Datei wird nur lokal auf dem Gerät gespeichert, beim Start wird ihre Signatur erneut geprüft.
+- Datensätze kommen auf zwei Wegen in die App: als Datei („Datensatz“ → „Datensatz importieren“) oder über einen **Abo-Zugang**, also eine HTTPS-Adresse mit Benutzer und Passwort (Basic Auth).
+- Mit Abo-Zugang prüft die App beim Start und höchstens alle 12 Stunden auf eine neue Version. Ältere Versionen desselben Datensatzes werden abgelehnt. Ist der Server nicht erreichbar, rechnet sie mit der zuletzt geladenen Version weiter.
+- Datensatz und Zugangsdaten werden nur lokal auf dem Gerät gespeichert. Beim Start wird die Signatur erneut geprüft.
+- Der Endpunkt muss CORS für die Herkunft der App erlauben (`Access-Control-Allow-Origin`, `Access-Control-Allow-Headers: Authorization`) und die Vorab-Anfrage (`OPTIONS`) ohne Anmeldung beantworten.
 
 Signaturen in WebCrypto (Ed25519) unterstützen Safari ab 17, Chrome ab 137 und Firefox ab 129.
 

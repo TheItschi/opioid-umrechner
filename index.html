@@ -93,12 +93,26 @@
 <dialog id="dataDlg" aria-labelledby="dataTitle">
   <h2 id="dataTitle">Datensatz</h2>
   <div id="dsInfo"></div>
-  <p class="dlg-hint">Importiert werden nur signierte Datensätze eines vertrauenswürdigen Herausgebers. Der Datensatz wird nur auf diesem Gerät gespeichert.</p>
+  <p class="dlg-hint">Übernommen werden nur signierte Datensätze eines vertrauenswürdigen Herausgebers, als Datei oder über einen Abo-Zugang. Datensatz und Zugangsdaten werden nur auf diesem Gerät gespeichert.</p>
   <p id="importErr" class="err" role="alert" hidden></p>
   <div class="dlg-actions">
     <label class="primary filebtn">Datensatz importieren<input type="file" id="importFile" accept=".json,application/json"></label>
     <button type="button" id="resetDemo" class="textbtn" hidden>Importierten Datensatz entfernen</button>
   </div>
+  <section class="abo" aria-labelledby="aboTitle">
+    <h3 id="aboTitle">Abo-Zugang</h3>
+    <p id="aboStatus" class="dlg-hint" role="status"></p>
+    <form id="aboForm" autocomplete="on">
+      <label>Adresse<input id="aboUrl" type="url" inputmode="url" placeholder="https://…/v1/opioide.json" required></label>
+      <label>Benutzer<input id="aboUser" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>Passwort<input id="aboPass" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Verbinden</button>
+    </form>
+    <div id="aboActive" class="dlg-actions" hidden>
+      <button type="button" id="aboNow" class="primary">Jetzt aktualisieren</button>
+      <button type="button" id="aboRemove" class="textbtn">Abo-Zugang entfernen</button>
+    </div>
+  </section>
   <form method="dialog"><button class="textbtn">Schließen</button></form>
 </dialog>
 
